@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.6);
+}
+
+:root {
+  /* Hex Color Palette Provided */
+  --background: #F5F5F5;
+  --foreground: #263238; /* Slate-blue-black for readability */
+  --card: #FFFFFF;
+  --card-foreground: #263238;
+  --popover: #FFFFFF;
+  --popover-foreground: #263238;
+  
+  --primary: #607D8B; /* Darker steel blue / Slate gray */
+  --primary-foreground: #F5F5F5;
+  
+  --secondary: #B0BEC5; /* Slate-blueish gray */
+  --secondary-foreground: #263238;
+  
+  --muted: #ECEFF1; /* Light slate gray */
+  --muted-foreground: #607D8B;
+  
+  --accent: #90A4AE; /* Muted steel blue */
+  --accent-foreground: #FFFFFF;
+  
+  --destructive: #D32F2F;
+  --destructive-foreground: #FFFFFF;
+  
+  --border: #E0E0E0; /* Light gray border */
+  --input: #E0E0E0;
+  --ring: #607D8B;
+  
+  --radius: 0.5rem;
+
+  /* Proper SF System Font for Mac */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SF Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+  }
+  html {
+    font-family: var(--font-sans);
+  }
+}
