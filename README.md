@@ -78,18 +78,13 @@ I just use Docker to run the server.
 1. **Interleaved Chat Renderer**: Streams tokens on the fly. As soon as a `TOOL_CALL` comes in, the text freezes (no flickering or jumping), it instantly kicks back a `TOOL_ACK` within 2 seconds, and resumes typing nicely once `TOOL_RESULT` comes back.
 2. **Virtualized Trace Timeline**: Renders all raw WebSocket packets. I used `@tanstack/react-virtual` here because logging 30+ frames/sec makes the DOM lag. I also grouped consecutive tokens into single rows you can expand so the timeline isn't just a wall of text.
 3. **Lazy JSON Context Inspector**: A tree viewer that diffs snapshots on the fly. It highlights what was added, removed, or changed. I set it up to expand lazily so huge 500KB+ payloads don't freeze the main thread.
-4. **Auto State Recovery**: If the socket dies, I use exponential backoff (starting at 500ms up to 10s) to reconnect. On reconnection, I send a `RESUME` frame with my last processed sequence number to replay lost events without messing up the chat state.
+4. **Auto State Recovery & Sequence Reordering**: If the socket dies, I use exponential backoff to reconnect. On reconnection, I send a `RESUME` frame with my last processed sequence number. I also built a `ReorderBuffer` that caches out-of-order packets and processes them in sequence, making it immune to chaos mode packet drops.
+5. **Manual Stream Override**: In chaos mode, the backend sometimes traps `STREAM_END` packets in its engine, leaving the UI hanging indefinitely. I implemented a bypass where sending a new message immediately resets the sequence tracking and forces the server to abort the dead stream.
 
 ---
 
-## Screenshots & Demos
+## Chaos Mode Video Demo
 
-*(Reviewers: The raw images are in the `public` folder, or just click the links below)*
-
-- **[A] Streamed Response & Tool Call**: `[INSERT_SCREENSHOT_LINK_A]`
-- **[B] Trace Timeline**: `[INSERT_SCREENSHOT_LINK_B]`
-- **[C] Context Inspector (with JSON diff)**: `[INSERT_SCREENSHOT_LINK_C]`
-
-### Chaos Mode Demo
 Here's my screen recording of the console surviving Chaos Mode (handling the connection drops, unordered packets, and rapid tool calls):
-**[INSERT_VIDEO_LINK_HERE]**
+
+**Watch the Demo on YouTube:** [https://www.youtube.com/watch?v=elcCdPcyP9c](https://www.youtube.com/watch?v=elcCdPcyP9c)
