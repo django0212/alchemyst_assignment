@@ -1,18 +1,20 @@
 # Alchemyst Agent Console
 
-Hey, so this is my frontend console built for Next.js to handle the mock streaming AI agent. I spent a bunch of time making sure it doesn't fall over when you flip the backend into chaos mode (which drops connections, shuffles packets, sends duplicate sequence numbers, and throws corrupt pings at it).
+A Next.js frontend console built to interface with the Alchemyst mock streaming AI agent. The application is designed to maintain state synchronization and UI stability even when the backend is run in Chaos Mode (which simulates connection drops, unordered packets, duplicate sequence numbers, and corrupted heartbeats).
 
 ---
 
-## My Architectural Approach
+## Architectural Approach
 
-Basically, I separated the **networking logic** from the **React render cycle**. I wrote a custom TypeScript engine called `AgentClient` that deals with raw socket connections, orders out-of-order sequence numbers, and handles heartbeat keepalives. The UI (chat, timeline, context snapshots) just listens to a `Zustand` store. I structured the message stream as an array of discrete content blocks (either text blocks or tool cards) instead of just appending strings. Doing it this way stops layout reflows when tools interrupt the stream.
+The system architecture separates the networking logic from the React render cycle. A custom TypeScript class (`AgentClient`) manages the WebSocket connection, enforces packet ordering, handles duplicates, and responds to heartbeat pings. The UI components (chat, timeline, context snapshots) read their state from a global `Zustand` store. 
+
+To prevent the UI from jumping when tools interrupt the text stream, the message history is stored as an array of discrete content blocks (text blocks or tool cards) rather than a single continuous string.
 
 ---
 
 ## WebSocket State Machine
 
-Here's a quick look at how the connection states shift around:
+The client manages connection stability using the following state machine:
 
 ```mermaid
 stateDiagram-v2
@@ -26,37 +28,37 @@ stateDiagram-v2
     CONNECTED --> RECONNECTING : onclose (unintentional drop)
     CONNECTED --> DISCONNECTED : disconnect() (manual)
     
-    RECONNECTING --> CONNECTING : timeout (exponential backoff)
+    RECONNECTING --> CONNECTING : timeout (increasing delays)
     RECONNECTING --> DISCONNECTED : disconnect() (manual)
 ```
 
 ---
 
-## How to Run It
+## Setup Instructions
 
-Here's how I get both the server and the frontend up and running.
+The following steps outline how to initialize both the mock server and the frontend console.
 
-### What you need
+### Prerequisites
 - **Node.js 20+**
 - `npm`
+- **Docker**
 
-### Step 1: Fire up the Agent Server
-I just use Docker to run the server.
+### Step 1: Initialize the Agent Server
 1. Build the Docker image:
    ```bash
    docker build -t agent-server ./agent-server
    ```
-2. Start the container in normal/default mode:
+2. Start the container in normal mode:
    ```bash
    docker run -p 4747:4747 agent-server
    ```
-   *Or spin it up in chaos mode:*
+   *Or start the container in chaos mode:*
    ```bash
    docker run -p 4747:4747 agent-server --mode chaos
    ```
 
-### Step 2: Spin up the Console UI
-1. Open a new terminal tab and go to the client folder:
+### Step 2: Initialize the Console UI
+1. Navigate to the client directory:
    ```bash
    cd agent-console
    ```
@@ -64,27 +66,27 @@ I just use Docker to run the server.
    ```bash
    npm install
    ```
-3. Run the dev server:
+3. Start the development server:
    ```bash
    npm run dev
    ```
-4. Open the browser to:
+4. Access the application at:
    [http://localhost:3000](http://localhost:3000)
 
 ---
 
-## What I Built
+## Core Features
 
-1. **Interleaved Chat Renderer**: Streams tokens on the fly. As soon as a `TOOL_CALL` comes in, the text freezes (no flickering or jumping), it instantly kicks back a `TOOL_ACK` within 2 seconds, and resumes typing nicely once `TOOL_RESULT` comes back.
-2. **Virtualized Trace Timeline**: Renders all raw WebSocket packets. I used `@tanstack/react-virtual` here because logging 30+ frames/sec makes the DOM lag. I also grouped consecutive tokens into single rows you can expand so the timeline isn't just a wall of text.
-3. **Lazy JSON Context Inspector**: A tree viewer that diffs snapshots on the fly. It highlights what was added, removed, or changed. I set it up to expand lazily so huge 500KB+ payloads don't freeze the main thread.
-4. **Auto State Recovery & Sequence Reordering**: If the socket dies, I use exponential backoff to reconnect. On reconnection, I send a `RESUME` frame with my last processed sequence number. I also built a `ReorderBuffer` that caches out-of-order packets and processes them in sequence, making it immune to chaos mode packet drops.
-5. **Manual Stream Override**: In chaos mode, the backend sometimes traps `STREAM_END` packets in its engine, leaving the UI hanging indefinitely. I implemented a bypass where sending a new message immediately resets the sequence tracking and forces the server to abort the dead stream.
+1. **Interleaved Chat Renderer**: Streams tokens incrementally. When a `TOOL_CALL` is received, the text stream pauses, the client sends a `TOOL_ACK`, and text resumes cleanly once the `TOOL_RESULT` is returned.
+2. **Virtualized Trace Timeline**: Renders all WebSocket packets. Built with `@tanstack/react-virtual` to ensure smooth scrolling when logging many frames per second. Consecutive tokens are grouped into single expandable rows to keep the timeline readable.
+3. **Lazy JSON Context Inspector**: An interactive tree viewer that highlights added, removed, or changed keys in context snapshots. The tree expands lazily so that large payloads do not freeze the browser.
+4. **Auto State Recovery & Sequence Reordering**: Automatically attempts to reconnect if the socket drops, using increasing time delays between attempts. Upon reconnection, the client sends a `RESUME` frame with the last processed sequence number. A `ReorderBuffer` caches out-of-order packets and processes them sequentially to handle chaos mode scrambling.
+5. **Manual Stream Override**: Mitigates a known backend issue where `STREAM_END` packets occasionally get stuck in the chaos engine. A manual bypass allows users to send a new message, which clears the client queue and forces the server to reset the dead stream.
 
 ---
 
 ## Chaos Mode Video Demo
 
-Here's my screen recording of the console surviving Chaos Mode (handling the connection drops, unordered packets, and rapid tool calls):
+A comprehensive screen recording demonstrating the console successfully surviving Chaos Mode (handling connection drops, unordered packets, and rapid tool calls) is available below.
 
 **Watch the Demo on YouTube:** [https://www.youtube.com/watch?v=elcCdPcyP9c](https://www.youtube.com/watch?v=elcCdPcyP9c)
